@@ -1,3 +1,18 @@
+const SAMPLE_POSTS = [
+  { id: 1, userId: 1, title: "Getting started with the content calendar", body: "A short walk through how we plan a month of posts before anything is written." },
+  { id: 2, userId: 1, title: "Five things we learned from last quarter", body: "What performed, what flopped, and the one format we are doubling down on." },
+  { id: 3, userId: 2, title: "Writing headlines that survive a scroll", body: "Practical rules for headlines: one idea, one verb, no clever wordplay." },
+  { id: 4, userId: 2, title: "Editing checklist for long posts", body: "Read it aloud, cut the first paragraph, check every number, then cut again." },
+  { id: 5, userId: 3, title: "How we choose images", body: "Real photos over stock, faces over objects, and never a picture that repeats the headline." },
+  { id: 6, userId: 3, title: "The case for shorter posts", body: "Readers finish short posts and remember them. Length is not the same as depth." },
+  { id: 7, userId: 4, title: "Turning a support ticket into an article", body: "One good question from a customer is worth more than a brainstorm session." },
+  { id: 8, userId: 4, title: "Measuring what matters", body: "Reads are vanity, replies are signal. Track how many people answer back." },
+  { id: 9, userId: 5, title: "A simple publishing rhythm", body: "Two posts a week, one long and one short, and never two long posts in a row." },
+  { id: 10, userId: 5, title: "Working with a reviewer", body: "Send the draft with the question you want answered, not just the file." },
+  { id: 11, userId: 6, title: "Notes from a failed launch", body: "We shipped a series nobody read. Here is what we would change." },
+  { id: 12, userId: 6, title: "Keeping the archive useful", body: "Update the old posts that still get traffic before writing anything new." },
+];
+
 const PostsManager = {
   async loadPosts() {
     try {
@@ -7,14 +22,7 @@ const PostsManager = {
         ["error-state", "empty-state", "posts-table-container"] // hide other states
       );
 
-      const response = await fetch(
-        "https://jsonplaceholder.typicode.com/posts"
-      );
-      if (!response.ok) {
-        throw new Error("Failed to fetch posts");
-      }
-
-      const posts = await response.json();
+      const posts = await this.fetchPosts();
       appState.posts = posts;
       appState.filteredPosts = [...posts];
 
@@ -29,6 +37,31 @@ const PostsManager = {
     } finally {
       appState.isLoading = false;
     }
+  },
+
+  async fetchPosts() {
+    try {
+      const response = await fetch(
+        "https://jsonplaceholder.typicode.com/posts"
+      );
+      if (!response.ok) {
+        throw new Error("Failed to fetch posts");
+      }
+      this.setDataSourceNote(false);
+      return await response.json();
+    } catch (error) {
+      // The demo posts API is sometimes unreachable. The dashboard still needs
+      // rows to show, so fall back to the bundled sample posts and say so.
+      console.warn("Posts API unreachable, showing sample posts", error);
+      this.setDataSourceNote(true);
+      return SAMPLE_POSTS;
+    }
+  },
+
+  setDataSourceNote(isSample) {
+    const note = document.getElementById("data-source-note");
+    if (!note) return;
+    note.classList.toggle("hidden", !isSample);
   },
 
   toggleState(showIds = [], hideIds = []) {
